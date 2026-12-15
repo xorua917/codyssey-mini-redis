@@ -63,6 +63,7 @@ class HashMap:
             return
 
         slot = digest % len(self._buckets)
+        # The new entry points to the previous head, keeping any colliding keys reachable.
         self._buckets[slot] = _Entry(key, value, digest, self._buckets[slot])
         self._size += 1
         if self._size * 4 > len(self._buckets) * 3:
@@ -119,6 +120,7 @@ class HashMap:
             while entry is not None:
                 following = entry.next
                 target = entry.digest % len(expanded)
+                # Relink the same entry so its key, value, and cached digest stay intact.
                 entry.next = expanded[target]
                 expanded[target] = entry
                 entry = following

@@ -1,14 +1,14 @@
 # 명령행 실행 기록
 
-Windows에서 Python 3.12.14로 `main.py`를 실행해 얻은 기록입니다. 아래 재현 명령은 고정 입력을 `main.py`에 전달하고 프로그램의 표준 출력을 그대로 내보냅니다.
+Windows의 Python 3.12.14에서 정상 입력과 오류 입력을 각각 `main.py`로 실행했습니다. 입력을 파이프로 전달했으므로 표준 출력에는 프롬프트와 응답이 찍힙니다.
 
-```text
-python -X utf8 -m tests.evidence cli
-```
+## 정상 명령
 
-## 입력
+`python -X utf8 -m tests.evidence cli-normal`
 
-<!-- evidence:input:start -->
+### 입력 원문
+
+<!-- evidence:input-normal:start -->
 
 ```text
 DBSIZE
@@ -26,19 +26,14 @@ DEL river
 DEL river
 GET river
 DBSIZE
-LoOkUp
-GeT
-KeYs *
 quit
 ```
 
-<!-- evidence:input:end -->
+<!-- evidence:input-normal:end -->
 
-## 표준 출력 원문
+### 표준 출력 원문
 
-입력을 파이프로 전달했기 때문에 프롬프트와 응답만 표준 출력에 남습니다.
-
-<!-- evidence:cli:start -->
+<!-- evidence:cli-normal:start -->
 
 ```text
 mini-redis> (integer) 0
@@ -57,12 +52,39 @@ mini-redis> (integer) 1
 mini-redis> (integer) 0
 mini-redis> (nil)
 mini-redis> (integer) 1
+mini-redis> 
+```
+
+<!-- evidence:cli-normal:end -->
+
+## 오류 명령
+
+`python -X utf8 -m tests.evidence cli-errors`
+
+### 입력 원문
+
+<!-- evidence:input-errors:start -->
+
+```text
+LoOkUp
+GeT
+KeYs *
+quit
+```
+
+<!-- evidence:input-errors:end -->
+
+### 표준 출력 원문
+
+<!-- evidence:cli-errors:start -->
+
+```text
 mini-redis> (error) ERR unknown command 'LoOkUp'
 mini-redis> (error) ERR wrong number of arguments for 'GeT' command
 mini-redis> (error) ERR wrong number of arguments for 'KeYs' command
 mini-redis> 
 ```
 
-<!-- evidence:cli:end -->
+<!-- evidence:cli-errors:end -->
 
 [README](../README.md) · [자료구조 동작 확인](verification.md)

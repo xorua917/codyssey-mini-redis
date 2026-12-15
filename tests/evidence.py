@@ -14,7 +14,7 @@ from linked_deque import Deque
 from linked_list import LinkedList
 from min_heap import MinHeap
 
-CLI_INPUT = "\n".join((
+CLI_NORMAL_LINES = (
     "DBSIZE",
     "KEYS",
     "SET station Seoul",
@@ -30,12 +30,15 @@ CLI_INPUT = "\n".join((
     "DEL river",
     "GET river",
     "DBSIZE",
+)
+CLI_ERROR_LINES = (
     "LoOkUp",
     "GeT",
     "KeYs *",
-    "quit",
-    "",
-))
+)
+CLI_NORMAL_INPUT = "\n".join((*CLI_NORMAL_LINES, "quit", ""))
+CLI_ERROR_INPUT = "\n".join((*CLI_ERROR_LINES, "quit", ""))
+CLI_INPUT = "\n".join((*CLI_NORMAL_LINES, *CLI_ERROR_LINES, "quit", ""))
 
 
 def run_cli(commands: str) -> bytes:
@@ -71,25 +74,42 @@ def check_linked_list() -> None:
     removed = items.remove(summer)
     assert removed == "여름"
     show("여름 삭제", ["봄", "가을", "겨울"])
+    assert summer.prev is None and summer.next is None
+    print(f"제거한 여름 노드 · prev={summer.prev} · next={summer.next}")
     items.move_to_front(autumn)
     show("가을을 맨 앞으로 이동", ["가을", "봄", "겨울"])
 
 
 def check_collision() -> None:
-    """Observe two distinct keys in one bucket before and after deletion."""
+    """Observe three distinct keys in one bucket before and after deletion."""
     store = HashMap()
     store.put("a", "apple")
     store.put("i", "iris")
-    left = store.bucket_index("a")
-    right = store.bucket_index("i")
-    assert store.bucket_count == 8 and left == right
-    assert store.get("a") == "apple" and store.get("i") == "iris"
+    store.put("q", "quartz")
+    slot = store.bucket_index("a")
+    assert store.bucket_count == 8 and slot == store.bucket_index("i") == store.bucket_index("q")
+    assert (store.get("a"), store.get("i"), store.get("q")) == ("apple", "iris", "quartz")
     print(f"버킷 {store.bucket_count}개 · 저장 {len(store)}개")
-    print(f"a → 버킷 {left} · 조회 {store.get('a')}")
-    print(f"i → 버킷 {right} · 조회 {store.get('i')}")
+    for key in ("a", "i", "q"):
+        print(f"{key} → 버킷 {store.bucket_index(key)} · 조회 {store.get(key)}")
+
+    def chain() -> list[str]:
+        entry = store._buckets[slot]
+        keys = []
+        while entry is not None:
+            keys.append(entry.key)
+            entry = entry.next
+        return keys
+
+    before = chain()
+    assert before == ["q", "i", "a"]
+    print("a를 찾는 순서 · " + " → ".join((*before, "일치")))
     deleted = store.delete("a")
     assert deleted and store.get("a") is None and store.get("i") == "iris"
     print(f"a 삭제 후 · 존재 a={int(store.exists('a'))} · i 조회 {store.get('i')}")
+    after = chain()
+    assert after == ["q", "i"]
+    print("삭제 후 체인 · " + " → ".join((*after, "끝")))
 
 
 def check_resize() -> None:
@@ -103,7 +123,10 @@ def check_resize() -> None:
         store.put(key, value)
     original_capacity = store.bucket_count
     assert original_capacity == 8 and store.load_factor == 0.75
+    before = [store.get(name) for name, _ in entries]
+    assert before == [value for _, value in entries[:-1]] + [None]
     print(f"확장 전 · 버킷 {original_capacity}개 · 저장 {len(store)}개 · 로드 팩터 {store.load_factor:.3f}")
+    print("확장 전 조회 · " + ", ".join(f"{name}={value}" for (name, _), value in zip(entries, before)))
     key, value = entries[-1]
     store.put(key, value)
     assert store.bucket_count == original_capacity * 2
@@ -125,9 +148,66 @@ def check_heap() -> None:
     assert heap.peek() == (1, "확인") and len(heap) == 5
     print("삽입 · " + ", ".join(f"{priority}:{value}" for priority, value in entries))
     print(f"최소 확인 · {heap.peek()[0]}:{heap.peek()[1]} · 현재 {len(heap)}개")
-    emitted = [heap.pop() for _ in range(len(heap))]
+    print(f"삽입 직후 배열 · {heap._items}")
+    first = heap.pop()
+    print(f"첫 pop {first} 직후 배열 · {heap._items}")
+    emitted = [first, *(heap.pop() for _ in range(len(heap)))]
     assert emitted == [(1, "확인"), (3, "정리"), (5, "검토"), (7, "분류"), (12, "공유")]
     print("모두 제거 · " + ", ".join(f"{priority}:{value}" for priority, value in emitted))
+
+
+def compare_hashes() -> None:
+    """Compare the project hash and an order-insensitive sum on the same keys."""
+    keys = ("abc", "acb", "bac", "bca", "cab", "cba")
+    store = HashMap()
+    capacity = store.bucket_count
+    current_counts = [0] * capacity
+    sum_counts = [0] * capacity
+    print(f"버킷 {capacity}개 · 키 {len(keys)}개 · 같은 문자로 만든 순열")
+    print("키 · 현재 해시 인덱스 · 코드 포인트 합 인덱스")
+    for key in keys:
+        store.put(key, key)
+        current_slot = store.bucket_index(key)
+        sum_slot = sum(ord(character) for character in key) % capacity
+        current_counts[current_slot] += 1
+        sum_counts[sum_slot] += 1
+        print(f"{key} · {current_slot} · {sum_slot}")
+    assert store.bucket_count == capacity and all(store.get(key) == key for key in keys)
+    results = []
+    for label, counts in (("현재 해시", current_counts), ("코드 포인트 합", sum_counts)):
+        occupied = sum(length > 0 for length in counts)
+        collisions = len(keys) - occupied
+        longest = max(counts)
+        results.append((occupied, collisions, longest))
+        print(f"{label} · 사용 버킷 {occupied}개 · 충돌 {collisions}건 · 최장 체인 {longest}개")
+    assert results == [(3, 3, 2), (1, 5, 6)]
+
+
+def compare_initial_buckets() -> None:
+    """Count growth operations and re-linked entries for a fixed input."""
+    keys = tuple(f"k{number:02d}" for number in range(1, 14))
+    totals = []
+    print(f"동일한 키 {len(keys)}개를 순서대로 삽입")
+    for initial in (4, 8, 16):
+        store = HashMap(bucket_count=initial)
+        stages = []
+        relinked = 0
+        capacity_at_six = 0
+        for number, key in enumerate(keys, 1):
+            before = store.bucket_count
+            store.put(key, key)
+            after = store.bucket_count
+            if after != before:
+                assert after == 2 * before
+                stages.append(f"{number}번째 {before}→{after}")
+                relinked += len(store)
+            if number == 6:
+                capacity_at_six = after
+        assert all(store.get(key) == key for key in keys)
+        totals.append((capacity_at_six, len(stages), relinked))
+        print(f"초기 {initial}개 · 6개 저장 시 버킷 {capacity_at_six}개 · 최종 버킷 {store.bucket_count}개")
+        print(f"  확장 {len(stages)}회 · 재배치 {relinked}건 · " + ", ".join(stages))
+    assert totals == [(8, 3, 24), (8, 2, 20), (16, 1, 13)]
 
 
 def example_tree() -> BinaryTree[str]:
@@ -197,20 +277,26 @@ def check_bonuses() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("case", choices=("cli", "linked-list", "collision", "resize", "heap", "bonuses"))
+    cli_cases = (("cli", CLI_INPUT), ("cli-normal", CLI_NORMAL_INPUT), ("cli-errors", CLI_ERROR_INPUT))
+    structure_cases = (
+        ("linked-list", check_linked_list),
+        ("collision", check_collision),
+        ("resize", check_resize),
+        ("heap", check_heap),
+        ("hash-alternatives", compare_hashes),
+        ("bucket-sizing", compare_initial_buckets),
+        ("bonuses", check_bonuses),
+    )
+    parser.add_argument("case", choices=tuple(name for name, _ in (*cli_cases, *structure_cases)))
     case = parser.parse_args().case
-    if case == "cli":
-        sys.stdout.buffer.write(run_cli(CLI_INPUT))
-    elif case == "linked-list":
-        check_linked_list()
-    elif case == "collision":
-        check_collision()
-    elif case == "resize":
-        check_resize()
-    elif case == "heap":
-        check_heap()
-    else:
-        check_bonuses()
+    for name, commands in cli_cases:
+        if case == name:
+            sys.stdout.buffer.write(run_cli(commands))
+            return
+    for name, check in structure_cases:
+        if case == name:
+            check()
+            return
 
 
 if __name__ == "__main__":
