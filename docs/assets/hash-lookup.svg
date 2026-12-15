@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="306" viewBox="0 0 560 238" role="img" aria-labelledby="title description">
+  <title id="title">GET a through bucket 1</title>
+  <desc id="description">Digest 97 modulo 8 selects bucket 1. The chain visits q, i and a in that order and returns apple.</desc>
+  <rect x="0.5" y="0.5" width="559" height="237" rx="15" fill="#111E2A" stroke="#667889"/>
+  <path d="M26 84h508" stroke="#4E6376"/>
+  <g font-family="ui-monospace, Consolas, Liberation Mono, monospace">
+    <text x="26" y="57" fill="#F1F6FA" font-size="34" font-weight="700">GET a</text>
+    <text x="534" y="56" text-anchor="end" fill="#8DE8CF" font-size="26">97 % 8 = 1</text>
+    <g fill="#203244" stroke="#667C90">
+      <rect x="26.5" y="113.5" width="131" height="55" rx="7"/>
+      <rect x="196.5" y="113.5" width="73" height="55" rx="7"/>
+      <rect x="308.5" y="113.5" width="73" height="55" rx="7"/>
+    </g>
+    <rect x="420.5" y="113.5" width="113" height="55" rx="7" fill="#8DE8CF"/>
+    <g fill="#E5EEF6" font-size="24" text-anchor="middle">
+      <text x="92" y="149" font-size="21">bucket[1]</text>
+      <text x="233" y="149">q</text>
+      <text x="345" y="149">i</text>
+      <text x="477" y="149" fill="#111E2A" font-weight="700">a</text>
+    </g>
+    <text x="477" y="216" text-anchor="middle" font-size="24" fill="#8DE8CF">"apple"</text>
+  </g>
+  <g fill="none" stroke="#A5B8C8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+    <path d="M166 141h21m-6-6 6 6-6 6"/>
+    <path d="M278 141h21m-6-6 6 6-6 6"/>
+    <path d="M390 141h21m-6-6 6 6-6 6"/>
+    <path d="M477 175v15m-6-6 6 6 6-6" stroke="#8DE8CF"/>
+  </g>
+</svg>
